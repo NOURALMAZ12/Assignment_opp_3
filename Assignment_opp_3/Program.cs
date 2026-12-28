@@ -1,520 +1,523 @@
 ﻿using System;
-using System.Collections.Generic;
 
 // =====================================================
-// Exercise 1 - Student Grade Manager
+// Q5 - Class Relationships
+// Aggregation: Driver
 // =====================================================
 
-public class Exercise1
+public class Driver
 {
-    public static void Run()
+    public int DriverId { get; }
+    public string FullName { get; }
+    public string PhoneNumber { get; }
+
+    public Driver(int id, string name, string phone)
     {
-        // 1. Create a Collection
+        DriverId = id;
+        FullName = name;
+        PhoneNumber = phone;
+    }
+}
 
-        List<int> grades = new List<int>
+
+// Composition: DeliveryAddress
+
+public class DeliveryAddress
+{
+    public string City { get; set; }
+    public string Country { get; set; }
+
+    public DeliveryAddress(string city, string country)
+    {
+        City = city;
+        Country = country;
+    }
+}
+
+
+// =====================================================
+// Q1 - Update Shipment Class
+// Virtual Methods + Method Overloading
+// =====================================================
+
+public class Shipment
+{
+    public string TrackingCode { get; }
+    public string Description { get; }
+    public decimal Weight { get; private set; }
+    public decimal DeliveryFee { get; }
+    public DeliveryAddress Address { get; }
+
+    public Shipment(
+        string code,
+        string description,
+        decimal weight,
+        decimal fee,
+        string city,
+        string country)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            throw new ArgumentException("Tracking code is required");
+
+        if (string.IsNullOrWhiteSpace(description))
+            throw new ArgumentException("Description is required");
+
+        if (fee < 0)
+            throw new ArgumentException("Fee cannot be negative");
+
+        TrackingCode = code;
+        Description = description;
+        DeliveryFee = fee;
+
+        UpdateWeight(weight);
+
+        // Composition
+        Address = new DeliveryAddress(city, country);
+    }
+
+    // Virtual Property
+
+    public virtual decimal EstimatedCost => DeliveryFee + Weight * 5;
+
+    // Virtual Method
+
+    public virtual void PrintShipment()
+    {
+        Console.WriteLine($"Tracking Code : {TrackingCode}");
+        Console.WriteLine($"Description   : {Description}");
+        Console.WriteLine($"Weight        : {Weight:0.##} KG");
+        Console.WriteLine($"Delivery Fee  : {DeliveryFee:0.##} EGP");
+    }
+
+    protected void PrintCost()
+    {
+        Console.WriteLine($"Estimated Cost: {EstimatedCost:0.##} EGP");
+    }
+
+    // Overload 1
+
+    public void UpdateWeight(decimal newWeight)
+    {
+        if (newWeight <= 0)
+            throw new ArgumentException("Weight must be positive");
+
+        Weight = newWeight;
+    }
+
+    // Overload 2
+
+    public void UpdateWeight(decimal newWeight, decimal packingWeight)
+    {
+        if (packingWeight < 0)
+            throw new ArgumentException("Packing weight cannot be negative");
+
+        UpdateWeight(newWeight + packingWeight);
+    }
+}
+
+
+// =====================================================
+// Q2, Q3, Q4 - Constructor Chaining and Overriding
+// StandardShipment
+// =====================================================
+
+public class StandardShipment : Shipment
+{
+    public StandardShipment(
+        string code,
+        string desc,
+        decimal weight,
+        decimal fee,
+        string city,
+        string country)
+        : base(code, desc, weight, fee, city, country)
+    {
+    }
+
+    public override void PrintShipment()
+    {
+        Console.WriteLine("Standard Shipment\n");
+
+        base.PrintShipment();
+
+        PrintCost();
+    }
+}
+
+
+// =====================================================
+// Q2, Q3, Q4 - ExpressShipment
+// =====================================================
+
+public class ExpressShipment : Shipment
+{
+    public decimal ExtraFee { get; }
+
+    public ExpressShipment(
+        string code,
+        string desc,
+        decimal weight,
+        decimal fee,
+        string city,
+        string country,
+        decimal extraFee)
+        : base(code, desc, weight, fee, city, country)
+    {
+        ExtraFee = extraFee;
+    }
+
+    public override decimal EstimatedCost =>
+        DeliveryFee + Weight * 5 + ExtraFee;
+
+    public override void PrintShipment()
+    {
+        Console.WriteLine("Express Shipment\n");
+
+        base.PrintShipment();
+
+        Console.WriteLine($"Extra Fee     : {ExtraFee:0.##} EGP");
+
+        PrintCost();
+    }
+}
+
+
+// =====================================================
+// Q9 - Sealed Method
+// InternationalShipment
+// =====================================================
+
+public class InternationalShipment : Shipment
+{
+    public decimal CustomsFee { get; }
+
+    public InternationalShipment(
+        string code,
+        string desc,
+        decimal weight,
+        decimal fee,
+        string city,
+        string country,
+        decimal customsFee)
+        : base(code, desc, weight, fee, city, country)
+    {
+        CustomsFee = customsFee;
+    }
+
+    public override decimal EstimatedCost =>
+        DeliveryFee + Weight * 5 + CustomsFee;
+
+    public override void PrintShipment()
+    {
+        Console.WriteLine("International Shipment\n");
+
+        base.PrintShipment();
+
+        Console.WriteLine($"Destination Country : {Address.Country}");
+
+        Console.WriteLine($"Customs Fee   : {CustomsFee:0.##} EGP");
+
+        PrintCost();
+    }
+
+    // Virtual Method
+
+    public virtual void GenerateCustomsReport()
+    {
+        Console.WriteLine($"Customs report for {TrackingCode}");
+    }
+}
+
+
+// Priority International Shipment
+
+public class PriorityInternationalShipment : InternationalShipment
+{
+    public PriorityInternationalShipment(
+        string code,
+        string desc,
+        decimal weight,
+        decimal fee,
+        string city,
+        string country,
+        decimal customsFee)
+        : base(code, desc, weight, fee, city, country)
+    {
+    }
+
+    // Sealed Override
+
+    public sealed override void GenerateCustomsReport()
+    {
+        Console.WriteLine($"PRIORITY customs report for {TrackingCode}");
+    }
+}
+
+
+// =====================================================
+// Q8 - Sealed Class
+// =====================================================
+
+public sealed class CompletedShipment : Shipment
+{
+    public CompletedShipment(
+        string code,
+        string desc,
+        decimal weight,
+        decimal fee,
+        string city,
+        string country)
+        : base(code, desc, weight, fee, city, country)
+    {
+    }
+
+    public override void PrintShipment()
+    {
+        Console.WriteLine("Completed Shipment\n");
+
+        base.PrintShipment();
+
+        PrintCost();
+    }
+}
+
+
+// =====================================================
+// Q6 - Update DeliveryCenter
+// Array + Indexers + Add + Remove
+// =====================================================
+
+public class DeliveryCenter
+{
+    private readonly Shipment?[] shipments = new Shipment?[10];
+
+    // Aggregation
+
+    public Driver? Driver { get; set; }
+
+    // Indexer using index
+
+    public Shipment? this[int index] =>
+        index >= 0 && index < shipments.Length
+            ? shipments[index]
+            : null;
+
+    // Indexer using tracking code
+
+    public Shipment? this[string code] =>
+        Array.Find(shipments, s => s?.TrackingCode == code);
+
+    // Add Shipment
+
+    public bool AddShipment(Shipment shipment)
+    {
+        int free = Array.IndexOf(shipments, null);
+
+        if (free == -1)
+            return false;
+
+        shipments[free] = shipment;
+
+        return true;
+    }
+
+    // Remove Shipment
+
+    public bool RemoveShipment(string code)
+    {
+        int i = Array.FindIndex(
+            shipments,
+            s => s?.TrackingCode == code);
+
+        if (i == -1)
+            return false;
+
+        shipments[i] = null;
+
+        return true;
+    }
+
+    // Print All Shipments
+
+    public void PrintAllShipments()
+    {
+        foreach (var shipment in shipments)
         {
-            85, 92, 78, 95, 88, 70, 100, 65
-        };
+            if (shipment is null)
+                continue;
 
-        // 2. Print Collection, Count, First and Last
+            // Dynamic Binding
 
-        Console.WriteLine("Grades:");
+            shipment.PrintShipment();
 
-        foreach (int grade in grades)
-        {
-            Console.Write(grade + " ");
-        }
-
-        Console.WriteLine();
-
-        Console.WriteLine($"Count: {grades.Count}");
-        Console.WriteLine($"First Grade: {grades[0]}");
-        Console.WriteLine($"Last Grade: {grades[grades.Count - 1]}");
-
-
-        // 3. Sort Grades Ascending
-
-        grades.Sort();
-
-        Console.WriteLine("\nSorted Grades:");
-
-        foreach (int grade in grades)
-        {
-            Console.Write(grade + " ");
-        }
-
-        Console.WriteLine();
-
-
-        // 4. Get First Grade Above 90
-
-        int firstAbove90 = grades.Find(g => g > 90);
-
-        Console.WriteLine($"\nFirst Grade Above 90: {firstAbove90}");
-
-
-        // 5. Get All Grades Below 75
-
-        List<int> failingGrades = grades.FindAll(g => g < 75);
-
-        Console.WriteLine("\nFailing Grades:");
-
-        foreach (int grade in failingGrades)
-        {
-            Console.Write(grade + " ");
-        }
-
-        Console.WriteLine();
-
-
-        // 6. Remove All Failing Grades
-
-        grades.RemoveAll(g => g < 75);
-
-        Console.WriteLine("\nGrades After Removing Failing Grades:");
-
-        foreach (int grade in grades)
-        {
-            Console.Write(grade + " ");
-        }
-
-        Console.WriteLine();
-
-
-        // 7. Check if Any Grade Equals 100
-
-        bool has100 = grades.Contains(100);
-
-        Console.WriteLine($"\nAny Grade Equals 100: {has100}");
-
-
-        // 8. Create List<string>
-
-        List<string> gradeStrings = new List<string>();
-
-        foreach (int grade in grades)
-        {
-            gradeStrings.Add($"Grade: {grade}");
-        }
-
-        Console.WriteLine("\nGrade Strings:");
-
-        foreach (string item in gradeStrings)
-        {
-            Console.WriteLine(item);
+            Console.WriteLine(
+                "\n------------------------------------------\n");
         }
     }
 }
 
 
 // =====================================================
-// Exercise 2 - Leaderboard
+// Q7 - DeliveryHelper
 // =====================================================
 
-public class Exercise2
+public static class DeliveryHelper
 {
-    public static void Run()
+    public static void PrintShipmentDetails(Shipment shipment)
     {
-        // 1. Create SortedList
-
-        SortedList<int, string> leaderboard = new SortedList<int, string>();
-
-        leaderboard.Add(500, "Ahmed");
-        leaderboard.Add(200, "Sara");
-        leaderboard.Add(800, "Ali");
-        leaderboard.Add(350, "Mona");
-
-
-        // 2. Print All Entries
-
-        Console.WriteLine("Leaderboard:");
-
-        foreach (var player in leaderboard)
-        {
-            Console.WriteLine($"{player.Key} = {player.Value}");
-        }
-
-
-        // 3. Access First Key and First Value
-
-        Console.WriteLine($"\nFirst Key: {leaderboard.Keys[0]}");
-        Console.WriteLine($"First Value: {leaderboard.Values[0]}");
-
-
-        // 4. Check if Score 500 Exists
-
-        bool exists = leaderboard.ContainsKey(500);
-
-        Console.WriteLine($"\nScore 500 Exists: {exists}");
-
-
-        // 5. Safely Get Player with Score 999
-
-        if (leaderboard.TryGetValue(999, out string playerName))
-        {
-            Console.WriteLine($"Player: {playerName}");
-        }
-        else
-        {
-            Console.WriteLine("Player with score 999 not found.");
-        }
-
-
-        // 6. Remove Player with Score 200
-
-        leaderboard.Remove(200);
-
-        Console.WriteLine("\nUpdated Leaderboard:");
-
-        foreach (var player in leaderboard)
-        {
-            Console.WriteLine($"{player.Key} = {player.Value}");
-        }
+        shipment.PrintShipment();
     }
 }
 
 
 // =====================================================
-// Exercise 3 - Phone Book
-// =====================================================
-
-public class Exercise3
-{
-    public static void Run()
-    {
-        // 1. Create Collection with 4 Contacts
-
-        Dictionary<string, string> phoneBook = new Dictionary<string, string>();
-
-        phoneBook.Add("Ahmed", "01011111111");
-        phoneBook.Add("Sara", "01022222222");
-        phoneBook.Add("Mona", "01033333333");
-        phoneBook.Add("Ali", "01044444444");
-
-
-        // 2. Add New Contact Using [] Syntax
-
-        phoneBook["Omar"] = "01055555555";
-
-        Console.WriteLine("Contact Omar Added.");
-
-
-        // 3. Add Duplicate Using Add() and Catch Exception
-
-        try
-        {
-            phoneBook.Add("Ahmed", "01099999999");
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"\nAdd Error: {ex.Message}");
-        }
-
-
-        // 4. Try Adding Duplicate Using TryAdd()
-
-        bool added = phoneBook.TryAdd("Ahmed", "01099999999");
-
-        Console.WriteLine($"\nTryAdd Succeeded: {added}");
-
-
-        // 5. Search for Contact That Doesn't Exist
-
-        bool found = phoneBook.ContainsKey("Khaled");
-
-        Console.WriteLine($"\nKhaled Exists: {found}");
-
-
-        // 6. Get Contact with Fallback
-
-        string phone = phoneBook.GetValueOrDefault("Khaled", "Not Found");
-
-        Console.WriteLine($"Khaled Phone: {phone}");
-
-
-        // 7. Print All Keys on One Line
-
-        Console.WriteLine("\nAll Names:");
-
-        Console.WriteLine(string.Join(", ", phoneBook.Keys));
-
-
-        // Print All Values on Another Line
-
-        Console.WriteLine("\nAll Phone Numbers:");
-
-        Console.WriteLine(string.Join(", ", phoneBook.Values));
-    }
-}
-
-
-// =====================================================
-// Exercise 4 - Unique Email Validator
-// =====================================================
-
-public class Exercise4
-{
-    public static void Run()
-    {
-        // 1. Create HashSet with Case-Insensitive Comparer
-
-        HashSet<string> emails = new HashSet<string>(
-            StringComparer.OrdinalIgnoreCase);
-
-
-        // 2. Add Emails
-
-        emails.Add("ahmed@test.com");
-        emails.Add("AHMED@test.com");
-        emails.Add("sara@test.com");
-        emails.Add("Sara@Test.Com");
-
-
-        // 3. Print Count
-
-        Console.WriteLine($"Unique Emails Count: {emails.Count}");
-
-        Console.WriteLine("Stored Emails:");
-
-        foreach (string email in emails)
-        {
-            Console.WriteLine(email);
-        }
-
-
-        // 4. Create Set A and Set B
-
-        HashSet<int> setA = new HashSet<int> { 1, 2, 3, 4, 5 };
-
-        HashSet<int> setB = new HashSet<int> { 4, 5, 6, 7, 8 };
-
-
-        // 5. UnionWith
-
-        HashSet<int> unionSet = new HashSet<int>(setA);
-
-        unionSet.UnionWith(setB);
-
-        Console.WriteLine("\nUnion:");
-
-        foreach (int n in unionSet)
-        {
-            Console.Write(n + " ");
-        }
-
-        Console.WriteLine();
-
-
-        // IntersectWith
-
-        HashSet<int> intersectSet = new HashSet<int>(setA);
-
-        intersectSet.IntersectWith(setB);
-
-        Console.WriteLine("\nIntersection:");
-
-        foreach (int n in intersectSet)
-        {
-            Console.Write(n + " ");
-        }
-
-        Console.WriteLine();
-
-
-        // ExceptWith
-
-        HashSet<int> exceptSet = new HashSet<int>(setA);
-
-        exceptSet.ExceptWith(setB);
-
-        Console.WriteLine("\nExcept:");
-
-        foreach (int n in exceptSet)
-        {
-            Console.Write(n + " ");
-        }
-
-        Console.WriteLine();
-
-
-        // 6. IsSubsetOf
-
-        HashSet<int> smallSet = new HashSet<int> { 1, 2 };
-
-        bool isSubset = smallSet.IsSubsetOf(setA);
-
-        Console.WriteLine($"\nIs {1,2} a Subset of Set A? {isSubset}");
-    }
-}
-
-
-// =====================================================
-// Exercise 5 - Print Queue Simulator
-// =====================================================
-
-public class Exercise5
-{
-    public static void Run()
-    {
-        // Create Queue and Enqueue 5 Documents
-
-        Queue<string> documents = new Queue<string>();
-
-        documents.Enqueue("Report.pdf");
-        documents.Enqueue("Invoice.pdf");
-        documents.Enqueue("Letter.docx");
-        documents.Enqueue("Resume.pdf");
-        documents.Enqueue("Photo.jpg");
-
-
-        // 1. Print Queue Contents and Count
-
-        Console.WriteLine("Print Queue:");
-
-        foreach (string document in documents)
-        {
-            Console.WriteLine(document);
-        }
-
-        Console.WriteLine($"Count: {documents.Count}");
-
-
-        // 2. Peek - See Next Document Without Removing
-
-        Console.WriteLine($"\nNext Document: {documents.Peek()}");
-
-        Console.WriteLine($"Count After Peek: {documents.Count}");
-
-
-        // 3. Process Queue Using Dequeue
-
-        Console.WriteLine("\nPrinting Documents:");
-
-        while (documents.Count > 0)
-        {
-            string document = documents.Dequeue();
-
-            Console.WriteLine($"Printing: {document}");
-        }
-
-
-        // 4. TryDequeue on Empty Queue
-
-        bool success = documents.TryDequeue(out string nextDocument);
-
-        Console.WriteLine($"\nTryDequeue Success: {success}");
-
-        Console.WriteLine($"Document: {nextDocument ?? "No Documents"}");
-    }
-}
-
-
-// =====================================================
-// Exercise 6 - Browser History (Undo)
-// =====================================================
-
-public class Exercise6
-{
-    public static void Run()
-    {
-        // 1. Create Stack and Push 5 URLs
-
-        Stack<string> history = new Stack<string>();
-
-        history.Push("google.com");
-        history.Push("github.com");
-        history.Push("stackoverflow.com");
-        history.Push("youtube.com");
-        history.Push("claude.ai");
-
-
-        // 2. Peek - Current Page
-
-        Console.WriteLine($"Current Page: {history.Peek()}");
-
-
-        // 3. Press Back 3 Times Using Pop
-
-        Console.WriteLine("\nGoing Back:");
-
-        for (int i = 0; i < 3; i++)
-        {
-            string page = history.Pop();
-
-            Console.WriteLine($"Leaving: {page}");
-        }
-
-
-        // 4. Print Current Page After Going Back
-
-        Console.WriteLine($"\nCurrent Page After Back: {history.Peek()}");
-
-
-        // 5. TryPop on Empty Stack
-
-        Stack<string> emptyStack = new Stack<string>();
-
-        bool success = emptyStack.TryPop(out string pageResult);
-
-        Console.WriteLine($"\nTryPop Success: {success}");
-
-        Console.WriteLine($"Page: {pageResult ?? "No Page"}");
-    }
-}
-
-
-// =====================================================
-// Main Method
+// Q10 - Main Method
 // =====================================================
 
 class Program
 {
+    const string Line = "==========================================";
+
     static void Main()
     {
-        // Exercise 1
+        // a - Create Driver
 
-        Console.WriteLine("========== Exercise 1 ==========");
-
-        Exercise1.Run();
-
-
-        // Exercise 2
-
-        Console.WriteLine("\n========== Exercise 2 ==========");
-
-        Exercise2.Run();
+        var driver = new Driver(
+            1,
+            "Ahmed Mohamed",
+            "01000000000");
 
 
-        // Exercise 3
+        // b - Create DeliveryCenter
 
-        Console.WriteLine("\n========== Exercise 3 ==========");
-
-        Exercise3.Run();
+        var center = new DeliveryCenter();
 
 
-        // Exercise 4
+        // c - Assign Driver to DeliveryCenter
 
-        Console.WriteLine("\n========== Exercise 4 ==========");
-
-        Exercise4.Run();
+        center.Driver = driver;
 
 
-        // Exercise 5
+        // d - Create StandardShipment
 
-        Console.WriteLine("\n========== Exercise 5 ==========");
-
-        Exercise5.Run();
-
-
-        // Exercise 6
-
-        Console.WriteLine("\n========== Exercise 6 ==========");
-
-        Exercise6.Run();
+        var s1 = new StandardShipment(
+            "SH001",
+            "Laptop",
+            3,
+            80,
+            "Cairo",
+            "Egypt");
 
 
-        // Assignment Completed
+        // e - Create ExpressShipment
 
-        Console.WriteLine("\nAll Exercises Completed!");
+        var s2 = new ExpressShipment(
+            "SH002",
+            "Mobile Phone",
+            2,
+            60,
+            "Giza",
+            "Egypt",
+            30);
+
+
+        // f - Create InternationalShipment
+
+        var s3 = new InternationalShipment(
+            "SH003",
+            "Television",
+            8,
+            120,
+            "Berlin",
+            "Germany",
+            100);
+
+
+        // g - Add Shipments to DeliveryCenter
+
+        center.AddShipment(s1);
+        center.AddShipment(s2);
+        center.AddShipment(s3);
+
+
+        // h - Print All Shipments
+
+        Console.WriteLine($"{Line}\nDelivery Center\n{Line}\n");
+
+        Console.WriteLine($"Driver : {center.Driver.FullName}\n");
+
+        Console.WriteLine("------------------------------------------\n");
+
+        center.PrintAllShipments();
+
+
+        // i - Print Using DeliveryHelper
+
+        Console.WriteLine(
+            $"{Line}\nPrinting Using DeliveryHelper...\n");
+
+        foreach (Shipment s in new Shipment[] { s1, s2, s3 })
+        {
+            DeliveryHelper.PrintShipmentDetails(s);
+
+            string name = s.GetType().Name.Replace(
+                "Shipment",
+                " Shipment");
+
+            Console.WriteLine($"{name} Printed Successfully.\n");
+        }
+
+
+        // j - Update Weight
+
+        Console.WriteLine($"{Line}\nUpdating Weight...\n");
+
+        Console.WriteLine($"Original Weight : {s1.Weight:0.##} KG");
+
+        s1.UpdateWeight(5);
+
+        Console.WriteLine($"Updated Weight : {s1.Weight:0.##} KG");
+
+        s1.UpdateWeight(5, 0.5m);
+
+        Console.WriteLine(
+            $"Updated Weight After Packing : {s1.Weight:0.##} KG");
+
+
+        // k - Print Using Shipment Array
+
+        Console.WriteLine(
+            $"{Line}\nPrinting Using Shipment[]...\n");
+
+        Shipment[] mixed = { s1, s2, s3 };
+
+        foreach (var s in mixed)
+        {
+            s.PrintShipment();
+
+            Console.WriteLine();
+        }
+
+
+        // l - Sealed Demo
+
+        Console.WriteLine($"{Line}\nSealed Demo\n");
+
+        new CompletedShipment(
+            "SH004",
+            "Books",
+            1,
+            40,
+            "Cairo",
+            "Egypt").PrintShipment();
+
+        new PriorityInternationalShipment(
+            "SH005",
+            "Camera",
+            2,
+            150,
+            "Paris",
+            "France",
+            90).GenerateCustomsReport();
     }
 }
